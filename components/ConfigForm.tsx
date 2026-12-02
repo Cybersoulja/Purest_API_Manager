@@ -1,7 +1,7 @@
 
-// Complete implementation of the ConfigForm component including missing header management and default export.
 import React, { useState } from 'react';
 import { PurestConfig, PurestEndpointConfig, Secret, HeaderTemplate } from '../types';
+import { ShieldCheck, Key, Plus, Trash2, Save, X, ChevronDown, Lock, Download } from 'lucide-react';
 
 interface ConfigFormProps {
   config: PurestConfig;
@@ -23,9 +23,8 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
   onSaveTemplate
 }) => {
   const [saveName, setSaveName] = useState('');
-  const [quickSecretKey, setQuickSecretKey] = useState('');
-  const [quickSecretValue, setQuickSecretValue] = useState('');
-  const [showQuickSecret, setShowQuickSecret] = useState(false);
+  const [quickAuthKey, setQuickAuthKey] = useState('Authorization');
+  const [quickAuthValue, setQuickAuthValue] = useState('');
 
   const providers = Object.keys(config);
   
@@ -81,19 +80,13 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     }
   };
 
-  const handleQuickSecretAdd = () => {
-    if (quickSecretKey && quickSecretValue && onAddSecret) {
-      onAddSecret(quickSecretKey, quickSecretValue);
-      setQuickSecretKey('');
-      setQuickSecretValue('');
-      setShowQuickSecret(false);
-    }
-  };
-
   return (
     <div className="space-y-6 animate-in slide-in-from-left-4 duration-300">
       <div className="bg-indigo-600/10 border border-indigo-500/30 rounded-xl p-4 space-y-3">
-        <label className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest">Library Snapshot</label>
+        <label className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest flex items-center gap-2">
+          <Download className="w-3 h-3" />
+          Library Snapshot
+        </label>
         <div className="flex gap-2">
           <input 
             type="text" 
@@ -105,8 +98,9 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
           <button 
             onClick={() => { onSave?.(saveName); setSaveName(''); }}
             disabled={!saveName.trim()}
-            className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white px-4 rounded-lg text-xs font-bold transition-all shadow-lg shadow-indigo-500/10"
+            className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white px-4 rounded-lg text-xs font-bold transition-all shadow-lg shadow-indigo-500/10 flex items-center gap-2"
           >
+            <Save className="w-3 h-3" />
             SAVE
           </button>
         </div>
@@ -115,12 +109,16 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
       {providers.map(provider => (
         <div key={provider} className="space-y-4">
           <div className="flex items-center justify-between border-b border-slate-700 pb-2">
-            <h3 className="text-indigo-400 font-bold uppercase tracking-wider text-xs">{provider} Provider</h3>
+            <h3 className="text-indigo-400 font-bold uppercase tracking-wider text-xs flex items-center gap-2">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              {provider} Provider
+            </h3>
             <button 
               onClick={() => addEndpoint(provider)}
-              className="text-[10px] bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded border border-slate-600 transition-colors uppercase font-bold"
+              className="text-[10px] bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded border border-slate-600 transition-colors uppercase font-bold flex items-center gap-1"
             >
-              + Add Endpoint
+              <Plus className="w-3 h-3" />
+              Add Endpoint
             </button>
           </div>
           
@@ -128,27 +126,33 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
             {Object.entries(config[provider] as Record<string, PurestEndpointConfig>).map(([name, endpoint]) => (
               <div key={name} className="bg-slate-900/50 p-4 rounded-lg border border-slate-700 space-y-4 shadow-inner">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">{"Alias: " + name}</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1.5">
+                    <Lock className="w-3 h-3 opacity-50" />
+                    {"Alias: " + name}
+                  </span>
                   <div className="flex gap-2 items-center">
                     {templates && templates.length > 0 && (
-                      <select 
-                        className="text-[10px] bg-slate-800 border-none outline-none text-indigo-400 font-bold cursor-pointer"
-                        onChange={(e) => {
-                          const t = templates.find(temp => temp.id === e.target.value);
-                          if (t) applyTemplate(provider, name, t);
-                          e.target.value = "";
-                        }}
-                      >
-                        <option value="">+ AUTH PRESET</option>
-                        {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                      </select>
+                      <div className="relative flex items-center">
+                        <select 
+                          className="text-[10px] bg-slate-800 border-none outline-none text-indigo-400 font-bold cursor-pointer appearance-none pr-4"
+                          onChange={(e) => {
+                            const t = templates.find(temp => temp.id === e.target.value);
+                            if (t) applyTemplate(provider, name, t);
+                            e.target.value = "";
+                          }}
+                        >
+                          <option value="">+ AUTH PRESET</option>
+                          {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                        </select>
+                        <ChevronDown className="w-3 h-3 text-indigo-400 absolute right-0 pointer-events-none" />
+                      </div>
                     )}
                     <button 
                       onClick={() => handleSaveAsTemplate(endpoint)}
                       title="Save current headers as a template"
                       className="p-1 text-slate-500 hover:text-indigo-400 transition-colors"
                     >
-                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>
+                      <Save className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
@@ -159,6 +163,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                     <input 
                       type="text" 
                       value={endpoint.origin}
+                      placeholder="https://api.example.com"
                       onChange={(e) => updateField(provider, name, 'origin', e.target.value)}
                       className="w-full bg-slate-800 border border-slate-700 rounded p-2 text-xs focus:ring-1 focus:ring-indigo-500 outline-none text-indigo-100"
                     />
@@ -169,6 +174,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                       <input 
                         type="text" 
                         value={endpoint.path}
+                        placeholder="{path}"
                         onChange={(e) => updateField(provider, name, 'path', e.target.value)}
                         className="w-full bg-slate-800 border border-slate-700 rounded p-2 text-xs focus:ring-1 focus:ring-indigo-500 outline-none"
                       />
@@ -178,6 +184,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                       <input 
                         type="text" 
                         value={endpoint.version || ''}
+                        placeholder="v1"
                         onChange={(e) => updateField(provider, name, 'version', e.target.value)}
                         className="w-full bg-slate-800 border border-slate-700 rounded p-2 text-xs focus:ring-1 focus:ring-indigo-500 outline-none"
                       />
@@ -186,17 +193,74 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
 
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <label className="text-[10px] text-slate-500 uppercase font-bold">Headers</label>
+                      <label className="text-[10px] text-slate-500 uppercase font-bold flex items-center gap-1.5">
+                        <ShieldCheck className="w-3 h-3" />
+                        Headers
+                      </label>
                       <button 
                         onClick={() => updateHeader(provider, name, `header_${endpoint.headers ? Object.keys(endpoint.headers).length : 0}`, '')}
-                        className="text-[9px] text-indigo-400 hover:text-indigo-300 font-bold"
+                        className="text-[9px] text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-1"
                       >
-                        + ADD HEADER
+                        <Plus className="w-2.5 h-2.5" />
+                        ADD HEADER
                       </button>
                     </div>
+
+                    {/* API Key Auth Helper */}
+                    <div className="bg-slate-800/40 p-3 rounded border border-slate-700/50 space-y-2 mb-2">
+                      <div className="flex items-center gap-2">
+                        <Key className="w-3 h-3 text-indigo-400" />
+                        <span className="text-[9px] font-bold text-slate-400 uppercase">API Key Authentication</span>
+                      </div>
+                      <div className="flex gap-2">
+                        <input 
+                          type="text" 
+                          placeholder="Header Name (e.g. X-API-Key)"
+                          value={quickAuthKey}
+                          onChange={e => setQuickAuthKey(e.target.value)}
+                          className="flex-1 bg-slate-900 border border-slate-700 rounded p-1.5 text-[10px] text-slate-300 outline-none focus:ring-1 focus:ring-indigo-500"
+                        />
+                        <div className="flex-1 relative">
+                          <input 
+                            type="text" 
+                            placeholder="Value or {{SECRET}}"
+                            value={quickAuthValue}
+                            onChange={e => setQuickAuthValue(e.target.value)}
+                            className="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-[10px] text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500 pr-16"
+                          />
+                          {secrets.length > 0 && (
+                            <select 
+                              className="absolute right-1 top-1/2 -translate-y-1/2 bg-slate-800 text-[8px] text-indigo-400 border-none outline-none cursor-pointer font-bold"
+                              onChange={e => {
+                                if (e.target.value) {
+                                  setQuickAuthValue(`{{${e.target.value}}}`);
+                                  e.target.value = "";
+                                }
+                              }}
+                            >
+                              <option value="">VAULT</option>
+                              {secrets.map(s => <option key={s.id} value={s.key}>{s.key}</option>)}
+                            </select>
+                          )}
+                        </div>
+                        <button 
+                          onClick={() => {
+                            if (quickAuthKey && quickAuthValue) {
+                              updateHeader(provider, name, quickAuthKey, quickAuthValue);
+                              setQuickAuthValue('');
+                            }
+                          }}
+                          className="bg-indigo-600 hover:bg-indigo-500 text-white px-3 rounded text-[9px] font-bold transition-all flex items-center gap-1"
+                        >
+                          <Plus className="w-3 h-3" />
+                          APPLY
+                        </button>
+                      </div>
+                    </div>
+
                     <div className="space-y-2">
                       {endpoint.headers && Object.entries(endpoint.headers).map(([hKey, hVal]) => (
-                        <div key={hKey} className="flex gap-2">
+                        <div key={hKey} className="flex gap-2 group">
                           <input 
                             type="text" 
                             value={hKey}
@@ -208,20 +272,20 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                               newConfig[provider][name].headers[e.target.value] = oldVal;
                               setConfig(newConfig);
                             }}
-                            className="flex-1 bg-slate-800 border border-slate-700 rounded p-1.5 text-[10px] text-slate-300 outline-none"
+                            className="flex-1 bg-slate-800 border border-slate-700 rounded p-1.5 text-[10px] text-slate-300 outline-none focus:ring-1 focus:ring-indigo-500"
                           />
                           <input 
                             type="text" 
                             value={hVal}
                             placeholder="Value"
                             onChange={(e) => updateHeader(provider, name, hKey, e.target.value)}
-                            className="flex-1 bg-slate-800 border border-slate-700 rounded p-1.5 text-[10px] text-slate-100 outline-none"
+                            className="flex-1 bg-slate-800 border border-slate-700 rounded p-1.5 text-[10px] text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500"
                           />
                           <button 
                             onClick={() => deleteHeader(provider, name, hKey)}
-                            className="text-slate-600 hover:text-red-400 p-1"
+                            className="text-slate-600 hover:text-red-400 p-1 transition-colors"
                           >
-                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       ))}
