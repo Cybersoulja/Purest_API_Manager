@@ -50,4 +50,65 @@ run scan.sh
 check "scan succeeds" test "$CODE" -eq 0
 check "scan deletes nothing" test "$before" = "$(find "$FAKE" | sort)"
 
+# --- clean ---
+new_home
+put .npm/_cacache/sub/a 1
+put .npm/_cacache/.hidden 1
+run clean.sh npm-cache
+check "cleans a safe id" test "$CODE" -eq 0
+check "safe folder is emptied, hidden files too" test -z "$(ls -A "$FAKE/.npm/_cacache")"
+check "safe folder itself remains" test -d "$FAKE/.npm/_cacache"
+
+new_home
+put .ollama/models/m 1
+run clean.sh ollama-models
+check "check id needs the flag" test "$CODE" -eq 2
+check "check files remain without flag" test -f "$FAKE/.ollama/models/m"
+run clean.sh --include-check-first ollama-models
+check "check id cleans with flag" test ! -e "$FAKE/.ollama/models/m"
+
+new_home
+put Downloads/keep 1
+run clean.sh downloads
+check "leave id is refused" test "$CODE" -eq 2
+run clean.sh --include-check-first downloads
+check "leave id is refused with flag" test "$CODE" -eq 2
+check "leave files remain" test -f "$FAKE/Downloads/keep"
+
+new_home
+put .npm/_cacache/a 1
+run clean.sh npm-cache npm-cahce
+check "one unknown id is refused" test "$CODE" -eq 2
+check "one unknown id deletes nothing" test -f "$FAKE/.npm/_cacache/a"
+run clean.sh 'npm.*'
+check "pattern is not an id" test "$CODE" -eq 2
+run clean.sh
+check "no id is refused" test "$CODE" -eq 2
+run clean.sh --include-check-first
+check "flag without id is refused" test "$CODE" -eq 2
+
+new_home
+put Documents/precious 1
+mkdir -p "$FAKE/.npm"; ln -s "$FAKE/Documents" "$FAKE/.npm/_cacache"
+run clean.sh npm-cache
+check "symlinked target is refused" test "$CODE" -eq 2
+check "files behind target link remain" test -f "$FAKE/Documents/precious"
+
+new_home
+put Documents/_cacache/precious 1
+ln -s "$FAKE/Documents" "$FAKE/.npm"
+run clean.sh npm-cache
+check "symlinked parent is refused" test "$CODE" -eq 2
+check "files behind parent link remain" test -f "$FAKE/Documents/_cacache/precious"
+
+new_home
+put Documents/precious 1
+mkdir -p "$FAKE/.npm/_cacache"; ln -s "$FAKE/Documents" "$FAKE/.npm/_cacache/link"
+run clean.sh npm-cache
+check "symlink inside cache is removed" test ! -e "$FAKE/.npm/_cacache/link"
+check "its destination stays" test -f "$FAKE/Documents/precious"
+
+OUT="$(HOME="/" /bin/bash "$ROOT/scripts/clean.sh" npm-cache 2>&1)"; CODE=$?
+check "clean refuses HOME of /" test "$CODE" -eq 2
+
 exit $FAILED
