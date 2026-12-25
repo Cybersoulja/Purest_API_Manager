@@ -11,14 +11,14 @@ yarn-cache|safe|Library/Caches/Yarn|Yarn downloads again when needed
 xcode-build|safe|Library/Developer/Xcode/DerivedData|Xcode rebuilds this
 app-caches|check|Library/Caches|every app's cache, including the pip, Homebrew and Yarn rows
 ollama-models|check|.ollama/models|AI models; ones you made yourself are lost for good
-huggingface-models|check|.cache/huggingface|AI models, datasets and your login
+huggingface-models|check|.cache/huggingface/hub|AI models you would have to download again
 ios-backups|leave|Library/Application Support/MobileSync/Backup|iPhone and iPad backups
 claude-history|leave|.claude/projects|your Claude chat history
 downloads|leave|Downloads|your own files"
 }
 
 require_home() {
-  if [ -z "$HOME" ] || [ ! -d "$HOME" ] || [ "$(cd "$HOME" && pwd -P)" = "/" ]; then
+  if [ -z "$HOME" ] || [ ! -d "$HOME" ] || [[ "$(cd "$HOME" && pwd -P)" =~ ^/+$ ]]; then
     echo "Stopped: your home folder setting (HOME) looks wrong." >&2
     exit 2
   fi

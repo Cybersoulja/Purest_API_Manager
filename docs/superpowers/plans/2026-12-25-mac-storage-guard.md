@@ -34,7 +34,7 @@
 - Create: `mac-storage-guard/.claude-plugin/plugin.json`, `scripts/catalog.sh`, `scripts/scan.sh`, `commands/storage-scan.md`, `tests/run.sh` (all under `mac-storage-guard/`)
 
 **Interfaces:**
-- Produces: `catalog` (function, prints `id|label|relative/path|note` lines); `require_home` (exit 2 if `HOME` is empty, `/`, or not a directory); `scan.sh` prints `SIZE  LABEL  id  note`, biggest first.
+- Produces: `catalog` (function, prints `id|label|relative/path|note` lines); `require_home` (exit 2 if `HOME` is empty, not a directory, or resolves to `/`); `scan.sh` prints `SIZE  LABEL  id  note`, biggest first.
 
 Catalog:
 
@@ -47,7 +47,7 @@ Catalog:
 | `xcode-build` | safe | `Library/Developer/Xcode/DerivedData` |
 | `app-caches` | check | `Library/Caches` |
 | `ollama-models` | check | `.ollama/models` |
-| `huggingface-models` | check | `.cache/huggingface` |
+| `huggingface-models` | check | `.cache/huggingface/hub` |
 | `ios-backups` | leave | `Library/Application Support/MobileSync/Backup` |
 | `claude-history` | leave | `.claude/projects` |
 | `downloads` | leave | `Downloads` |
@@ -82,7 +82,7 @@ Catalog:
   - `symlinked target or parent is refused`: files behind the link remain.
   - `symlink inside a cache`: the link goes, its destination stays.
 - [ ] **Step 2:** Run tests. Expected: new ones FAIL.
-- [ ] **Step 3:** Implement: validate every id before deleting any; compare `cd "$dir" && pwd -P` with the physical `HOME` plus the catalog path; delete with `find "$dir" -mindepth 1 -delete`.
+- [ ] **Step 3:** Implement: validate every id before deleting any; compare `cd "$dir" && pwd -P` with the physical `HOME` plus the catalog path; to delete, step into the folder, compare again, then `find . -mindepth 1 -delete`.
 - [ ] **Step 4:** Write `storage-clean.md`: run the scan, list what would go and its size, wait for the user's yes, ask separately for each `check first` item, tell them to quit the related app first, then run `clean.sh` with only the approved ids.
 - [ ] **Step 5:** Run tests. Expected: PASS. Commit `feat: add approved cleanup`.
 
@@ -97,7 +97,7 @@ Catalog:
 
 - [ ] **Step 1: Write failing tests:** `warns at 19 GB` (valid JSON naming `/storage-scan`), `silent at 21 GB`, `silent and exit 0 on a non-number`.
 - [ ] **Step 2:** Run tests. Expected: new ones FAIL.
-- [ ] **Step 3:** Implement `low-space.sh` (`df -Pk "$HOME"`) and `hooks.json` (`SessionStart`, matcher `startup`).
+- [ ] **Step 3:** Implement `low-space.sh` (`df -Pk "$HOME"`) and `hooks.json` (`SessionStart`, matcher `startup|resume`).
 - [ ] **Step 4:** Write `spotlight-help.md`: find large developer folders (`node_modules`, `.venv`, `build`, `dist`) without changing anything; guide the user through System Settings > Spotlight > Search Privacy; say this frees little space.
 - [ ] **Step 5:** Write `README.md`: what it does, how to start it (`claude --plugin-dir ./mac-storage-guard`), how to check it worked, common errors (Full Disk Access shows `unknown`).
 - [ ] **Step 6:** Run tests (PASS) and, if the `claude` command is available, `claude plugin validate mac-storage-guard` (passes). Commit `feat: add low-space warning and Spotlight help`.

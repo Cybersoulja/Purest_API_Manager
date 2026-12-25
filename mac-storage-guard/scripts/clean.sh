@@ -37,11 +37,18 @@ for id in "$@"; do
   entry "$id"
   if [ ! -d "$HOME/$path" ]; then
     echo "$id: nothing to clean."
-  elif find "$real_home/$path" -mindepth 1 -delete 2>/dev/null; then
-    echo "$id: cleaned."
   else
-    echo "$id: cleaned, but some files could not be removed."
-    status=1
+    # Step into the folder, confirm where we really are, then delete from "here",
+    # so a shortcut swapped in after the first check cannot redirect the delete.
+    (
+      cd "$HOME/$path" 2>/dev/null && [ "$(pwd -P)" = "$real_home/$path" ] || exit 2
+      find . -mindepth 1 -delete 2>/dev/null
+    )
+    case $? in
+      0) echo "$id: cleaned." ;;
+      2) echo "$id: skipped, the folder changed or cannot be opened."; status=1 ;;
+      *) echo "$id: cleaned, but some files could not be removed."; status=1 ;;
+    esac
   fi
 done
 exit $status

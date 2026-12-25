@@ -20,7 +20,7 @@ claude --plugin-dir ./mac-storage-guard
 | `/storage-clean` | Removes only what you say yes to. |
 | `/spotlight-help` | Helps you hide developer folders from search. |
 
-When you start a session with less than 20 GB free, you get a warning.
+When you start or resume a session with less than 20 GB free, you get a warning.
 
 **Deleted files are gone for good.** They do not go to the Trash.
 

@@ -128,11 +128,11 @@ json_check "hooks.json is valid JSON" node -e 'require(process.argv[1]).hooks.Se
 new_home
 put Library/Caches/x 1
 put .ollama/models/m 1
-put .cache/huggingface/h 1
+put .cache/huggingface/hub/h 1
 run scan.sh
 check "app-caches note names what it covers" has "app-caches .*every app's cache, including the pip, Homebrew and Yarn rows"
 check "ollama note warns about own models" has "ollama-models .*you made yourself are lost for good"
-check "huggingface note warns about login" has "huggingface-models .*datasets and your login"
+check "huggingface note says models" has "huggingface-models .*AI models you would have to download again"
 
 new_home
 put .npm/_cacache/a 1024
@@ -152,5 +152,37 @@ check "partly blocked folder shows a minimum size" has "at least 11.8 GB .*npm-c
 check "partly blocked folder is still sorted by size" test "$(line_of npm-cache)" -lt "$(line_of "your own files")"
 
 check "clean command warns deletion is permanent" grep -qi "permanent" "$ROOT/commands/storage-clean.md"
+
+# --- pull request review ---
+new_home
+put .cache/huggingface/hub/m 1
+put .cache/huggingface/token 1
+run clean.sh --include-check-first huggingface-models
+check "hugging face models are removed" test ! -e "$FAKE/.cache/huggingface/hub/m"
+check "hugging face login is kept" test -f "$FAKE/.cache/huggingface/token"
+
+for alias in "/." "//"; do
+  OUT="$(HOME="$alias" /bin/bash "$ROOT/scripts/scan.sh" 2>&1)"; CODE=$?
+  check "HOME of $alias is refused" test "$CODE" -eq 2
+done
+
+# A parent turns into a shortcut after the check: the fake awk swaps it on its second run.
+new_home
+put .npm/_cacache/a 1
+put Documents/_cacache/precious 1
+mkdir "$TMP/swap"
+cat > "$TMP/swap/awk" <<SWAP
+#!/bin/sh
+echo x >> "$TMP/swap/count"
+if [ "\$(wc -l < "$TMP/swap/count")" -eq 2 ]; then
+  mv "$FAKE/.npm" "$FAKE/.npm-real" && ln -s "$FAKE/Documents" "$FAKE/.npm"
+fi
+exec /usr/bin/awk "\$@"
+SWAP
+chmod +x "$TMP/swap/awk"
+HOME="$FAKE" PATH="$TMP/swap:$PATH" /bin/bash "$ROOT/scripts/clean.sh" npm-cache >/dev/null 2>&1
+check "link swapped in mid-clean keeps files" test -f "$FAKE/Documents/_cacache/precious"
+
+check "warning also runs on resumed sessions" grep -q '"matcher": "startup|resume"' "$ROOT/hooks/hooks.json"
 
 exit $FAILED
