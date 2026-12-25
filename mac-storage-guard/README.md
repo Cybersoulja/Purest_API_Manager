@@ -30,7 +30,7 @@ Type `/storage-scan`. You should see a table with SIZE, LABEL, ID and NOTE.
 
 ## Common problems
 
-- **A size says `unknown`:** macOS blocked the folder. Open System Settings >
+- **A size says `at least` or `unknown`:** macOS blocked all or part of the folder. Open System Settings >
   Privacy & Security > Full Disk Access, turn it on for your terminal app, then restart it.
 - **The commands are missing:** check you started `claude` with `--plugin-dir`.
 - **"some files could not be removed":** quit the app that uses them and try again.

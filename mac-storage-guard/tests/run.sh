@@ -116,11 +116,41 @@ new_home
 low() { OUT="$(HOME="$FAKE" STORAGE_GUARD_FREE_KB="$1" /bin/bash "$ROOT/scripts/low-space.sh" 2>&1)"; CODE=$?; }
 low 19922944
 check "warns at 19 GB" has "/storage-scan"
-check "warning is valid JSON" node -e 'JSON.parse(process.argv[1]).systemMessage.length' "$OUT"
+json_check() { if command -v node >/dev/null; then check "$@"; else echo "skip $1 (needs node)"; fi; }
+json_check "warning is valid JSON" node -e 'JSON.parse(process.argv[1]).systemMessage.length' "$OUT"
 low 22020096
 check "silent at 21 GB" test -z "$OUT" -a "$CODE" -eq 0
 low banana
 check "silent on a non-number" test -z "$OUT" -a "$CODE" -eq 0
-check "hooks.json is valid JSON" node -e 'require(process.argv[1]).hooks.SessionStart' "$ROOT/hooks/hooks.json"
+json_check "hooks.json is valid JSON" node -e 'require(process.argv[1]).hooks.SessionStart' "$ROOT/hooks/hooks.json"
+
+# --- review fixes ---
+new_home
+put Library/Caches/x 1
+put .ollama/models/m 1
+put .cache/huggingface/h 1
+run scan.sh
+check "app-caches note names what it covers" has "app-caches .*every app's cache, including the pip, Homebrew and Yarn rows"
+check "ollama note warns about own models" has "ollama-models .*you made yourself are lost for good"
+check "huggingface note warns about login" has "huggingface-models .*datasets and your login"
+
+new_home
+put .npm/_cacache/a 1024
+OUT="$(trap '' XFSZ; ulimit -f 0; HOME="$FAKE" BASH_COMPAT=50 /bin/bash "$ROOT/scripts/scan.sh" 2>&1)"
+check "scan works on a full disk" has "npm-cache"
+OUT="$(trap '' XFSZ; ulimit -f 0; HOME="$FAKE" BASH_COMPAT=50 /bin/bash "$ROOT/scripts/clean.sh" npm-cache 2>&1)"
+check "clean works on a full disk" test ! -e "$FAKE/.npm/_cacache/a"
+
+new_home
+put .npm/_cacache/a 1
+put Downloads/big 2048
+mkdir "$TMP/partial"
+printf '#!/bin/sh\ncase "$2" in *_cacache) printf "12345678\\t%%s\\n" "$2"; exit 1;; esac\nexec /usr/bin/du "$@"\n' > "$TMP/partial/du"
+chmod +x "$TMP/partial/du"
+OUT="$(HOME="$FAKE" PATH="$TMP/partial:$PATH" /bin/bash "$ROOT/scripts/scan.sh" 2>&1)"
+check "partly blocked folder shows a minimum size" has "at least 11.8 GB .*npm-cache"
+check "partly blocked folder is still sorted by size" test "$(line_of npm-cache)" -lt "$(line_of "your own files")"
+
+check "clean command warns deletion is permanent" grep -qi "permanent" "$ROOT/commands/storage-clean.md"
 
 exit $FAILED

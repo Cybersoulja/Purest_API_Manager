@@ -59,7 +59,7 @@ Catalog:
   - `empty HOME is refused`: exit code 2.
   - `scan deletes nothing`: file list before equals file list after.
 - [ ] **Step 2:** Run `bash mac-storage-guard/tests/run.sh`. Expected: FAIL (scripts missing).
-- [ ] **Step 3:** Implement `catalog.sh` and `scan.sh` (`du -sk` for sizes; if `du` fails, print `unknown`). Note for `app-caches`: "includes the cache rows above".
+- [ ] **Step 3:** Implement `catalog.sh` and `scan.sh` (`du -sk` for sizes; if `du` fails, print `at least` its partial total, or `unknown` when there is none). Note for `app-caches`: "every app's cache, including the pip, Homebrew and Yarn rows".
 - [ ] **Step 4:** Add `plugin.json` (`name`: `mac-storage-guard`, `version`: `0.1.0`, `description`) and `storage-scan.md`, which runs `"${CLAUDE_PLUGIN_ROOT}/scripts/scan.sh"`, explains the three labels in plain words, and deletes nothing.
 - [ ] **Step 5:** Run the tests. Expected: PASS. Commit `feat: add storage scan`.
 

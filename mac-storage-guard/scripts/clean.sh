@@ -10,12 +10,19 @@ include_check=no
 if [ "$1" = "--include-check-first" ]; then include_check=yes; shift; fi
 [ $# -gt 0 ] || refuse "no id was given."
 
-entry() { catalog | awk -F'|' -v id="$1" '$1 == id'; }
+# Sets found, label and path for an id (no here-strings: they need a temp file).
+entry() {
+  local line rest
+  line="$(catalog | awk -F'|' -v id="$1" '$1 == id')"
+  found="${line%%|*}"; rest="${line#*|}"
+  label="${rest%%|*}"; rest="${rest#*|}"
+  path="${rest%%|*}"
+}
 real_home="$(cd "$HOME" && pwd -P)"
 
 # Check every id before deleting anything.
 for id in "$@"; do
-  IFS='|' read -r found label path note <<< "$(entry "$id")"
+  entry "$id"
   [ -n "$found" ] || refuse "'$id' is not in the list."
   [ "$label" != leave ] || refuse "'$id' is marked leave alone."
   [ "$label" != check ] || [ "$include_check" = yes ] || refuse "'$id' is marked check first."
@@ -27,7 +34,7 @@ done
 
 status=0
 for id in "$@"; do
-  IFS='|' read -r found label path note <<< "$(entry "$id")"
+  entry "$id"
   if [ ! -d "$HOME/$path" ]; then
     echo "$id: nothing to clean."
   elif find "$real_home/$path" -mindepth 1 -delete 2>/dev/null; then

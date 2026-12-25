@@ -15,5 +15,5 @@ Then explain in plain words:
 - **check first**: costly to get back, such as AI models.
 - **leave alone**: never deleted by this plugin.
 
-`unknown` usually means macOS blocked reading that folder (Full Disk Access).
+`at least` or `unknown` usually means macOS blocked reading that folder (Full Disk Access).
 Do not delete anything. If the user wants space back, suggest `/storage-clean`.
