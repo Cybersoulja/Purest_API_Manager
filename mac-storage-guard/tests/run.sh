@@ -111,4 +111,16 @@ check "its destination stays" test -f "$FAKE/Documents/precious"
 OUT="$(HOME="/" /bin/bash "$ROOT/scripts/clean.sh" npm-cache 2>&1)"; CODE=$?
 check "clean refuses HOME of /" test "$CODE" -eq 2
 
+# --- low space warning (limit is 20 GB = 20971520 KB) ---
+new_home
+low() { OUT="$(HOME="$FAKE" STORAGE_GUARD_FREE_KB="$1" /bin/bash "$ROOT/scripts/low-space.sh" 2>&1)"; CODE=$?; }
+low 19922944
+check "warns at 19 GB" has "/storage-scan"
+check "warning is valid JSON" node -e 'JSON.parse(process.argv[1]).systemMessage.length' "$OUT"
+low 22020096
+check "silent at 21 GB" test -z "$OUT" -a "$CODE" -eq 0
+low banana
+check "silent on a non-number" test -z "$OUT" -a "$CODE" -eq 0
+check "hooks.json is valid JSON" node -e 'require(process.argv[1]).hooks.SessionStart' "$ROOT/hooks/hooks.json"
+
 exit $FAILED
